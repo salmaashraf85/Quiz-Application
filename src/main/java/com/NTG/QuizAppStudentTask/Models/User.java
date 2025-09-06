@@ -35,6 +35,14 @@ public class User extends AuditableEntity implements UserDetails {
     @Column(nullable = false, length = 100, unique = true)
     private String username;
 
+    @Column(length = 100, unique = true)
+    private String phone;
+
+    @Column(nullable = false,length = 10)
+    private String gender = "Male";
+
+
+
     @OneToMany(mappedBy = "createdByUser")
     private List<Quiz> quizzes;
 

@@ -3,12 +3,15 @@ package com.NTG.QuizAppStudentTask.Services;
 import com.NTG.QuizAppStudentTask.DTO.UserDTO;
 import com.NTG.QuizAppStudentTask.Models.Role;
 import com.NTG.QuizAppStudentTask.Models.User;
+import com.NTG.QuizAppStudentTask.Mapper.UserMapper;
 import com.NTG.QuizAppStudentTask.Repositories.RoleRepo;
 import com.NTG.QuizAppStudentTask.Repositories.userRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import java.util.List;
+
 
 @Service
 @RequiredArgsConstructor
@@ -28,9 +31,12 @@ public class userService {
                 .orElseThrow(() -> new RuntimeException("Role not found"));
 
         User user = new User();
-        user.setUsername(userDTO.getUsername());
+        user.setUsername(userDTO.getUserName());
+        user.setPassword(userDTO.getPassword());
         user.setName(userDTO.getName());
         user.setEmail(userDTO.getEmail());
+        user.setGender(userDTO.getGender());
+        user.setPhone(userDTO.getPhone());
         // Encrypt password
         user.setPassword(passwordEncoder.encode(userDTO.getPassword()));
         user.setRole(role);
@@ -50,7 +56,15 @@ public class userService {
 
     // 5- Delete User
     public void deleteUser(int id) {
-        userRepo.deleteById(id);
+        User user =userRepo.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if(!user.getIsDeleted()){
+            user.setIsDeleted(true);
+            userRepo.save(user);
+        }
+        else
+            throw new RuntimeException("this user already deleted");
+
     }
 
     // 6- Change Role
@@ -68,4 +82,21 @@ public class userService {
         existing.setStatus(status);
         return userRepo.save(existing);
     }*/
+    public List<UserDTO> getUsersByRole(int id){
+        List<User> users = userRepo.findByRole_Id(id);
+        users =users.stream().filter(x -> x.getIsDeleted()==false).toList();
+        return UserMapper.toDTOList(users);
+    }
+
+    public UserDTO updateUserInfo(int id,UserDTO dto){
+      User user=userRepo.findById(id).orElseThrow(() -> new RuntimeException("user not found"));
+      user.setName(dto.getName());
+      user.setUsername(dto.getUserName());
+      String hashed = passwordEncoder.encode(dto.getPassword());
+      user.setPassword(hashed);
+      user.setGender(dto.getGender());
+      user.setEmail(dto.getEmail());
+      userRepo.save(user);
+      return UserMapper.toDTO(user);
+   }
 }
